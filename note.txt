@@ -1,0 +1,26 @@
+Library need it :
+sudo apt install -y git build-essential bc bison flex \
+     python3 python3-pip libssl-dev device-tree-compiler \
+     gcc-aarch64-linux-gnu  
+
+sudo apt-get install libgnutls28-dev
+
+Add chapter about raspberry pi 4
+
+Done - Check if we already talk about other bootloaders,
+
+Explain U-boot spl concept
+
+
+Lab2.2:
+
+U-Boot> printenv bootcmd
+bootcmd=bootflow scan
+U-Boot> printenv loadaddr
+loadaddr=0x1000000
+U-Boot> setenv blinkcmd 'load mmc 0:1 0x200000 blink.bin ; dcache off ; icache off ; go 0x200000'
+U-Boot> printenv blinkcmd                                                                        
+blinkcmd=load mmc 0:1 0x200000 blink.bin ; dcache off ; icache off ; go 0x200000
+
+run minicom
+nxf54496@Soplaptop049:~/Downloads$ sudo minicom -b 115200 -D /dev/ttyUSB0 

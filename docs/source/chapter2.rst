@@ -1170,7 +1170,7 @@ Power on the Pi 4:
    Err:   serial,vidconsole
    Net:   eth0: ethernet@7d580000
    …
-   Hit any key to stop autoboot:  2 ⏳ 1 ⏳ 0
+   Hit any key to stop autoboot:  2 - 1 - 0
    =>
 
 If you see the prompt, U-Boot is alive and reading ``u-boot.bin`` from
@@ -1216,29 +1216,173 @@ Continue with :ref:`sec-uboot-cli` to discover the U-Boot command
 interface in depth.
 
 
-2.7 Navigating the U-Boot CLI:
-------------------------------
+.. _uboot-cli:
 
-Common commands (help, printenv, setenv, saveenv, load, booti, mw, md).
+2.7 Navigating the U-Boot Command-Line Interface
+-----------------------------------------------
 
-2.8 Environment Variables & Boot Scripts:
------------------------------------------
+The ``U-Boot>`` prompt serves as both a diagnostic console and a powerful, scriptable shell. 
+This chapter covers essential navigation skills including command discovery, editing tricks, 
+and environment management.
 
-Persistent env storage, boot.cmd → boot.scr, conditional logic, failsafe
-boot.
+2.7.1 Discovering Commands
+~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-2.9 Advanced Configuration Via *menuconfig*
+Basic command help::
+
+    U-Boot> help
+
+For specific command help::
+
+    U-Boot> help tftpboot
+
+**Command Aliases:**
+- Create aliases with ``setenv mycmd ...``
+- Execute with ``run mycmd``
+- Unique prefixes auto-complete (e.g., ``fatsav`` → ``fatsave``)
+
+2.7.2 Line Editing, History & Autocomplete
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. list-table:: Editing Keys (Requires ``CONFIG_CMDLINE_EDITING``)
+   :header-rows: 1
+   :widths: 20 80
+
+   * - Key
+     - Action
+   * - ← / →
+     - Move cursor
+   * - Ctrl-A / Ctrl-E
+     - Start/end of line
+   * - Ctrl-K / Ctrl-U
+     - Kill to EOL/beginning
+   * - Tab
+     - Autocomplete commands & env-vars
+   * - ↑ / ↓
+     - Browse history
+   * - Ctrl-R
+     - Reverse-search history
+
+Enable ``CONFIG_SYS_HUSH_PARSER`` for advanced shell features.
+
+2.7.3 Essential Command Families
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+**Boot & Images:**
+- ``bootm``, ``booti``, ``bootefi`` (legacy/FIT/EFI)
+- ``loady``/``loads``/``tftpboot``
+- ``go`` (raw binaries)
+
+**Storage:**
+- ``mmc dev``, ``fatls``
+- ``sf probe/read/write``
+- ``ext4load``/``ext4ls``
+
+**Memory & Peripherals:**
+- ``md``/``mw``/``mm`` (peek/poke)
+- ``i2c`` family
+- GPIO helpers
+
+**Networking:**
+- ``dhcp``, ``ping``
+- ``nc``/``ncip`` (NetConsole)
+
+**Diagnostics:**
+- ``bdinfo``, ``version``
+- ``reset``/``poweroff``
+
+2.7.4 Environment Variables & Scripting
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Basic environment operations::
+
+    setenv bootargs "console=ttyAMA0 root=/dev/mmcblk0p2 rw"
+    setenv bootcmd "mmc dev 0; fatload mmc 0:1 ${kernel_addr_r} Image; booti ${kernel_addr_r} - ${fdt_addr_r}"
+    saveenv
+
+Conditional logic example::
+
+    if test ${upgrade} = 1; then
+        run do_update
+    fi
+
+Loop example::
+
+    for n in 0 1 2; do
+        echo "Trying disk ${n}"
+        if scsi dev ${n}; then run bootdisk; fi
+    done
+
+2.7.5 Transient vs. Persistent Changes
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. list-table:: Environment Change Types
+   :header-rows: 1
+   :widths: 20 40 40
+
+   * - Action
+     - Persistence
+     - Command
+   * - ``setenv var val``
+     - Until power cycle
+     - (None needed)
+   * - ``saveenv``
+     - Until factory reset
+     - Writes to backend
+   * - ``env default -a``
+     - Immediate
+     - Restores defaults
+
+.. tip::
+   Store environment in version control with ``board.env`` files.
+
+2.7.6 Security Considerations
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+- Disable console: ``CONFIG_DISABLE_CONSOLE=y``
+- Enable verified boot: FIT + RSA/ECDSA
+- Protect variables: ``env lock`` / ``setenv -f``
+
+2.7.7 Quick-Reference Cheat Sheet
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+::
+
+    help                # Show command help
+    bdinfo              # System summary
+    printenv/setenv/saveenv
+    mmc dev N; fatls mmc 0:1 /
+    load mmc 0:1 ${kernel_addr_r} Image
+    booti ${kernel_addr_r} - ${fdt_addr_r}
+    md.b 0x20000000 40 # Dump memory
+    mw.l 0x20000000 0x12345678 1 # Write memory
+
+2.7.8 Next Steps
+~~~~~~~~~~~~~~~
+
+With day-to-day CLI operations mastered, the next milestone is build-time customization. 
+Section :ref:`2.8 Advanced Configuration via menuconfig <uboot-menuconfig>` will cover:
+
+* Navigating the Kconfig option tree and understanding how ``menuconfig`` generates ``.config`` files
+* Strategically splitting features between SPL and U-Boot proper to work within tight SRAM constraints
+* Enabling device drivers (SPI-NOR, USB-XHCI, video) with simple configuration changes
+* Exporting clean ``defconfig`` files ready for CI pipelines or upstream submission
+
+In essence: the next chapter teaches how to transform configuration options into a lean, 
+board-specific bootloader image.
+
+2.8 Advanced Configuration Via *menuconfig*
 -------------------------------------------
 
 *Enabling USB, network, FIT images, DFU; creating a minimal custom
 build.*
 
-*2.10 Security & Signing Considerations*
+2.9 Security & Signing Considerations*
 ----------------------------------------
 
 *FIT image signatures, redundant SPL, anti-rollback strategies.*
 
-*2.11 Troubleshooting U\ -\ Boot*
+2.11 Troubleshooting U\ -\ Boot*
 ---------------------------------
 
 *UART diagnostics, iminfo, bdinfo, common build/boot errors.*
